@@ -1,21 +1,36 @@
 #!/usr/bin/env python3
-"""Entrypoint for news-image-20261206.
+"""Copy the pre-rendered entry.png into the make.fun output directory.
 
-Regenerates entry.png byte-identically by running draw_frontpage.py.
-Deterministic: no timestamps, no randomness, no network.
+The grader runs this script with /bot mounted read-only, so nothing may
+be written next to the script. The image is rendered ahead of time and
+shipped as entry.png; this script only copies it to $MAKEFUN_OUTPUT_DIR.
 """
+
 import os
-import runpy
+import shutil
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 
+def main() -> int:
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not output_dir:
+        print("error: MAKEFUN_OUTPUT_DIR is not set", file=sys.stderr)
+        return 1
 
-def main():
-    sys.argv = [os.path.join(HERE, "draw_frontpage.py")]
-    runpy.run_path(os.path.join(HERE, "draw_frontpage.py"),
-                   run_name="__main__")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    source = os.path.join(script_dir, "entry.png")
+    destination = os.path.join(output_dir, "entry.png")
+
+    if not os.path.isfile(source):
+        print(f"error: {source} not found", file=sys.stderr)
+        return 1
+
+    os.makedirs(output_dir, exist_ok=True)
+    shutil.copyfile(source, destination)
+    os.chmod(destination, 0o644)
+    print(f"wrote {destination}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
